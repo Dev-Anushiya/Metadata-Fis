@@ -1,0 +1,273 @@
+@model dynamic
+@*@model IDA.Models.ViewModel.DynamicFormViewModel*@
+@*@model IDA.ViewModels.ScreenSelectionViewModel*@
+
+@{
+    ViewBag.Title = @ViewBag.EntryType + " Entry";//"FAS Entry";
+}
+<link href="~/Content/bootstrap-icons.css" rel="stylesheet" />
+@Styles.Render("~/Content/fiicss")
+@Styles.Render("~/Content/bootstrapiconcss")
+
+<link href="//cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.4/font/bootstrap-icons.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+<input type="hidden" id="hdnServiceType" value="@Session["ServiceType"].ToString()" />
+<input type="hidden" id="hdnRecordType" value="@Session["RecordType"].ToString()" />
+<input type="hidden" id="hdnCardStatus" value="ProofRead" />
+<input type="hidden" id="CommentText" value="" />
+
+<input type="hidden" id="hdnProofReadingStatus" value="@ViewBag.ProofReadingStatus" />
+<input type="hidden" id="hdnInprogress" value="@ViewBag.SaveToQueueStatus" />
+<input type="hidden" id="hdnApproveStatus" value="@ViewBag.SaveToQueueStatus" />
+<input type="hidden" id="hdnRecordTypeDescription" value="@ViewBag.RecordTypeDescription" />
+@{ string recNum = ((Model.RecordNum == 0) ? "Data Entry" : Model.RecordNum);}
+@using (Html.BeginForm("SaveFASEntry", "FASEntry", FormMethod.Post, new { id = "FASEntry", autocomplete = "off" }))
+{
+    <input type="hidden" id="RecordNum" name="RecordNum" value="@(Model.RecordNum)" />
+
+    <div class="col-md-12 header  bd-highlight">
+        <label for="inputST" class="form-label"><h4>@ViewBag.EntryType - @recNum</h4></label>@*@ViewBag.CurrentScreenName*@
+    </div><div class="col-md-6 px-3" style="display:none" id="DivErrorContent">
+        <div class="card border-danger shadow-sm mb-5 bg-white">
+            <div class="card-header text-right text-white bg-danger mb-3 fw-bold">
+                Validation Error List
+            </div>
+            <div id="DivErrorMessages" class="card-body">
+
+            </div>
+        </div>
+    </div><div id="Div1" class="px-3">
+
+    </div><div id="divAccordion">
+        <div class="accordion" id="accordionPanels">
+        </div>
+    </div><div id="Div55">
+
+    </div><div id="Div60">
+        <br />
+        <hr />
+        <br />
+        <div class="row">
+            <div class="col-md-1">
+            </div>
+            <div class="col-md-2 text-center">
+                <button class="btn btn-primary" type="button" onclick="return CancelClick();">Cancel</button>
+            </div>
+            <div class="col-md-2 text-center">
+                <button class="btn btn-primary" onclick="return ValidateButton();" type="button" id="btnValidate">Validate</button>
+            </div>
+            <div class="col-md-2 text-center">
+                <button class="btn btn-primary" onclick="return ValidateForm();" type="button" id="btnSubmitForProofReading">Submit for ProofReading</button>
+            </div>
+            <div class="col-md-2 text-center">
+                <button class="btn btn-primary" onclick="return ValidateRegEx();" type="button" id="btnSaveToQueue">Save to Queue</button>
+            </div>
+
+            @if (ViewBag.MultiplesFAS == "Multiples FAS" && ViewBag.EntryType == "FAS")
+            {
+                if (Model.CardStatus != null)
+                {
+                    if (Model.CardStatus.Value == ViewBag.ProofReadingStatus)
+                    {
+                        <div class="col-md-2 text-center">
+                            <button class="btn btn-primary" onclick="return BulkDataEntry();" type="button" id="btnBulkDataEntry">Multiples Data Entry</button>
+                        </div>
+                    }
+                }
+            }
+            <div class="col-md-1">
+            </div>
+        </div>
+        <br />
+        <br />
+    </div>
+    <div id="Div65">
+    </div>
+    @*</div>*@
+}
+
+
+<div class="modal fade" id="staticBulkEntry" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl h-100">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="staticBackdropLabel">Multiples Data Entry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="body-content">
+                    <div class="row">
+                        <div class="col-md-1 w-auto">
+                            <label for="" class="">Cusip Number</label>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <input type="text" maxlength="9" class="form-control input-field" id="CusipNumberBDataEntry" name="CusipNumberBDataEntry">
+                                <div id="ButtonDiv">
+                                    <button class="btn btn-outline-secondary input-field pt-1" onclick="SearchBulkDataCusip()"><i class="bi bi-arrow-repeat"></i></button>
+                                </div>
+                            </div>
+                            <span id="errCusipNumberBDataEntry"></span>
+                        </div>
+
+                        <div class="col-md-1 w-auto">
+                            <label for="" class="">Issuer Description</label>
+                        </div>
+
+                        <div class="col-md-5">
+                            <textarea type="text" class="form-control input-field" id="IssuerDescriptionBDataEntry" name="IssuerDescriptionBDataEntry"></textarea>
+                            <span id="errIssuerDescriptionBDataEntry"></span>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-1 w-auto">
+                            <label for="" class="">Issue Description</label>
+                        </div>
+
+                        <div class="col-md-4">
+                            <textarea type="text" class="form-control input-field" id="IssueDescriptionBDataEntry" name="IssueDescriptionBDataEntry"></textarea>
+                            <span id="errIssueDescriptionBDataEntry"></span>
+                        </div>
+                        <div class="col-md-1 AddCusipRowButton">
+                            <a class="" href="javascript:;" onclick="AddCusipBulkData()"> <i class="bi bi-plus-square"></i></a>
+                        </div>
+                        <div style="display:none;">
+                            <input type="text" class="form-control input-field" id="InterestRateBDataEntry" name="InterestRateBDataEntry">
+                        </div>
+
+                        <div style="display:none;">
+                            @*<input type="text" class="form-control input-field" id="InterestRateCodeBDataEntry" name="InterestRateCodeBDataEntry">*@
+                            <select id="InterestRateCodeBDataEntry" class="form-select input-field" name="InterestRateCodeBDataEntry" onkeydown="ValidateDropdownKeydown(event, this)">
+                                <option></option>
+                                <option value="633">01: Variable Rate</option>
+                                <option value="634">02: Floating Rate</option>
+                                <option value="635">03: Adjustable Rate</option>
+                                <option value="636">04: Capital Appreciation</option>
+                                <option value="637">05: Capital Accumulator</option>
+                                <option value="638">06: Zero Coupon</option>
+                                <option value="639">07: Compound Interest</option>
+                                <option value="640">08: Insured Multiplier</option>
+                                <option value="641">09: Discount Insured Maturity Payment</option>
+                                <option value="642">10: Auction Rate</option>
+                                <option value="643">11: Term Rate</option>
+                                <option value="644">99: See Description</option>
+                            </select>
+                        </div>
+
+                        <div style="display:none;">
+                            <input type="text" class="form-control input-field" id="DatedDateBDataEntry" name="DatedDateBDataEntry">
+                        </div>
+
+                        <div style="display:none;">
+                            <input type="text" class="form-control input-field" id="MaturityDateBDataEntry" name="MaturityDateBDataEntry">
+                        </div>
+
+
+                    </div>
+
+
+                </div>
+
+            </div>
+            <div class="body-footer" id="FeedbackContent">
+                <hr>
+                <div class="row">
+                    <div class="col-md-1"></div>
+                    <div class="col-md-10">
+                        <div class="card mb-1" style="height: 270px;">
+                            <div class="card-body pt-0" style="overflow-y: auto;">
+                                <table class="table table-sm" id="BulkCusipData">
+                                    <thead style="background: white; position: sticky; top: 0;">
+                                        <div style="margin-top: 15px; background: white; position: sticky; top: 0;">
+                                        <tr>
+                                            <th scope="col">S.No</th>
+                                            <th scope="col">Cusip Number</th>
+                                            <th scope="col">Issuer Description</th>
+                                            <th scope="col">Issue Description</th>
+                                            <th scope="col" class="ActionCol">Action</th>
+                                            <th scope="col"><label class="RecordNumberLabel" style="display:none;">Record Number</label></th>
+                                            @*<th scope="col" stye="display:none;"></th>
+                                                <th scope="col" stye="display:none;"></th>
+                                                <th scope="col" stye="display:none;"></th>
+                                                <th scope="col" stye="display:none;"></th>*@
+
+                                        </tr>
+                            </div>
+                            </thead>
+                            <tbody style="overflow-y: auto;" id="CuispBulkData">
+                            </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-md-1"></div>
+                </div>
+
+                <div class="row BatchId" style="display:none;">
+                    @*<label class="BatchId" style="display:none;color: black; font-family: Arial; font-size: 10pt; font-weight: normal">Batch Id:</label>*@
+                    <div class="col-md-3"></div>
+                    <div class="col-md-6">
+                        <div class="alert alert-success p-2" role="alert">
+
+                        </div>
+                    </div>
+                    <div class="col-md-3"></div>
+                </div>
+
+            </div>
+        </div>
+        <div class="modal-footer">
+            @*<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>*@
+            <button type="button" class="btn btn-success " id="RedirectBulkData" onclick="RedirectBulkData()">Go to FAS Queue list</button>
+            <button type="button" class="btn btn-primary" id="BulkDataEntryProcess" onclick="BulkDataEntryProcess()">Process Multiples Entry</button>
+        </div>
+    </div>
+</div>
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/RenderDynamicScreen/js")
+    @Scripts.Render("~/bundles/moment/js")
+
+    @*@Scripts.Render("~/bundles/Trustee")*@
+    <script type="text/javascript">
+        var viewModel = @Html.Raw(Model); //Json.Encode()
+        //const dropdown = document.getElementsByName('DropDownValues');
+
+        //dropdown.addEventListener('keydown', function (event) {
+        //    if (event.key === 'Tab') {
+        //        // Prevent the default tab behavior
+        //        event.preventDefault();
+
+        //        // Find the currently selected option
+        //        const selectedOption = dropdown.querySelector('option[selected]');
+
+        //        if (selectedOption) {
+        //            // Deselect the currently selected option
+        //            selectedOption.removeAttribute('selected');
+
+        //            // Find the next option in the dropdown
+        //            const nextOption = selectedOption.nextElementSibling;
+
+        //            if (nextOption) {
+        //                // Select the next option
+        //                nextOption.setAttribute('selected', 'selected');
+        //            } else {
+        //                // If there is no next option, select the first option
+        //                dropdown.options[0].setAttribute('selected', 'selected');
+        //            }
+        //        }
+        //    }
+        //});
+
+    </script>
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    @*<script type="text/javascript" src="https://cdn.jsdelivr.net/jquery/latest/jquery.min.js"></script>
+        <script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>*@
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.11.0/umd/popper.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0-beta/js/bootstrap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/js/all.min.js"></script>
+
+}
